@@ -1,0 +1,36 @@
+services:
+  redis:
+    image: redis:7
+    container_name: personal-bi-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  superset:
+    build: .
+    image: personal-bi-superset:latest
+    container_name: personal-bi-superset
+    restart: unless-stopped
+    depends_on:
+      - redis
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-change_me_to_a_long_random_string}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ADMIN_USERNAME: admin
+      ADMIN_EMAIL: admin@superset.local
+      ADMIN_PASSWORD: admin
+      GOOGLE_APPLICATION_CREDENTIALS: /app/gcp/application_default_credentials.json
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./superset_config.py:/app/pythonpath/superset_config.py
+      - ./docker-init.sh:/app/docker-init.sh
+      - ${HOME}/.config/gcloud:/app/gcp:ro
+      - superset_home:/app/superset_home
+    command: ["/bin/bash", "/app/docker-init.sh"]
+
+volumes:
+  redis_data:
+  superset_home:
